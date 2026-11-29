@@ -1192,6 +1192,8 @@ install_sddm() {
     }
     local themes=/usr/share/sddm/themes
     $SUDO rm -rf "$themes/panacea" && $SUDO cp -r "$SRC/sddm/panacea" "$themes/" || { warn "SDDM theme copy failed"; return; }
+    $SUDO chown -R root:root "$themes/panacea"
+    $SUDO chmod -R a+rX "$themes/panacea"
     $SUDO mkdir -p /etc/sddm.conf.d
     printf '[Theme]\nCurrent=panacea\n' | $SUDO tee /etc/sddm.conf.d/10-panacea.conf >/dev/null
 
@@ -1465,6 +1467,7 @@ fi
 
 printf '\n%sPanacea%s — dotfiles installer\n' "$B" "$N"
 printf '%sfrom %s%s\n' "$DIM" "$SRC" "$N"
+[ "$(id -u)" -eq 0 ] && die "do not run this installer as root — run it as your normal user (it uses sudo when needed)"
 [ -d "$SRC/panacea" ] || die "run this from inside the cloned repo"
 
 printf '\n%sThis overwrites ~/.config/hypr, the terminal configs and more.\nEverything replaced is backed up as *.bak-%s next to it.%s\n' "$WARN" "$STAMP" "$N"
