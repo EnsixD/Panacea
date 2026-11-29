@@ -1550,8 +1550,9 @@ setup_ddc() {
         echo i2c-dev | $SUDO tee /etc/modules-load.d/i2c-dev.conf >/dev/null 2>&1 \
             && ok "i2c-dev enabled at boot"
     fi
-    if getent group i2c >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw i2c; then
-        $SUDO usermod -aG i2c "$USER" 2>/dev/null \
+    local target_user="${USER:-$(id -un)}"
+    if getent group i2c >/dev/null 2>&1 && ! id -nG "$target_user" | grep -qw i2c; then
+        $SUDO usermod -aG i2c "$target_user" 2>/dev/null \
             && warn "added you to the i2c group — takes effect at next login"
     fi
 
@@ -1715,14 +1716,23 @@ setup_cursor
 # fish действительно запускается при входе: у терминалов свои настройки
 # оболочки, и в одном окне алиасы были, а в TTY и соседнем терминале — нет.
 step "Login shell"
-if [ "$(getent passwd "$USER" | cut -d: -f7)" = "$(command -v fish)" ]; then
+TARGET_USER="${USER:-$(id -un)}"
+FISH_BIN=""
+if [ -x /usr/bin/fish ] && grep -qxF /usr/bin/fish /etc/shells 2>/dev/null; then
+    FISH_BIN="/usr/bin/fish"
+else
+    FISH_BIN="$(command -v fish 2>/dev/null || true)"
+fi
+if [ -n "$FISH_BIN" ] && [ "$(getent passwd "$TARGET_USER" | cut -d: -f7)" = "$FISH_BIN" ]; then
     ok "fish is already your login shell"
-elif ! command -v fish >/dev/null 2>&1; then
+elif [ -z "$FISH_BIN" ] || [ ! -x "$FISH_BIN" ]; then
     warn "fish is missing — the shell config and aliases stay unused"
+elif ! grep -qxF "$FISH_BIN" /etc/shells 2>/dev/null; then
+    warn "$FISH_BIN is not listed in /etc/shells — skipping chsh to avoid locking out login"
 elif ask "Make fish your login shell? (that is where the aliases and the prompt live)"; then
-    $SUDO chsh -s "$(command -v fish)" "$USER" 2>/dev/null \
+    $SUDO chsh -s "$FISH_BIN" "$TARGET_USER" 2>/dev/null \
         && ok "login shell → fish (takes effect at next login)" \
-        || warn "could not change the login shell — run: chsh -s $(command -v fish)"
+        || warn "could not change the login shell — run: chsh -s $FISH_BIN"
 else
     warn "login shell left as is — aliases work only where fish is started by hand"
 fi
