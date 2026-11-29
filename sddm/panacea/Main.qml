@@ -86,9 +86,42 @@ Rectangle {
             ? accentLoader.item.bg : "#050506"
 
     // Отображаемое имя. Системный логин уходит в sddm.login() как есть.
-    readonly property string loginName: userModel.lastUser || "ensi"
+    // На свежей системе userModel.lastUser пуст: берём первого пользователя
+    // из userModel, а не захардкоженное имя, иначе войти под собой нельзя.
+    property var userNames: []
+    property int userIndex: -1
+    readonly property bool needsManualUser:
+        root.userNames.length === 0 && !(userModel.lastUser && userModel.lastUser.length > 0)
+    readonly property string loginName: {
+        if (root.userIndex >= 0 && root.userIndex < root.userNames.length && root.userNames[root.userIndex])
+            return root.userNames[root.userIndex];
+        if (userModel.lastUser && userModel.lastUser.length > 0)
+            return userModel.lastUser;
+        if (root.userNames.length > 0 && root.userNames[0])
+            return root.userNames[0];
+        return userInput ? userInput.text.trim() : "";
+    }
     readonly property string nick:
-        loginName.charAt(0).toUpperCase() + loginName.slice(1)
+        loginName.length > 0
+            ? loginName.charAt(0).toUpperCase() + loginName.slice(1)
+            : "?"
+
+    Repeater {
+        model: userModel
+        Item {
+            Component.onCompleted: {
+                var a = root.userNames.slice();
+                a[index] = name;
+                root.userNames = a;
+                if (userModel.lastUser && name === userModel.lastUser)
+                    root.userIndex = index;
+                else if (root.userIndex < 0 && index === userModel.lastIndex)
+                    root.userIndex = index;
+                else if (root.userIndex < 0 && index === 0)
+                    root.userIndex = 0;
+            }
+        }
+    }
 
     // имена сессий: роли модели у SDDM нумеруются по-разному между версиями,
     // поэтому забираем их обычным делегатом, а не через data(index, role)
@@ -101,6 +134,8 @@ Rectangle {
                 var a = root.sessionNames.slice();
                 a[index] = name;
                 root.sessionNames = a;
+                if (sessionModel.lastIndex < 0 && String(name).toLowerCase().indexOf("hyprland") !== -1)
+                    sessionBtn.index = index;
             }
         }
     }
@@ -196,11 +231,140 @@ Rectangle {
             }
         }
 
-        Text {
+        Item {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.nick
-            color: root.fg
-            font { family: root.fontFam; pixelSize: 20; bold: true }
+            width: Math.max(nickRow.implicitWidth, 120)
+            height: nickRow.implicitHeight
+            visible: !root.needsManualUser
+
+            Row {
+                id: nickRow
+                anchors.centerIn: parent
+                spacing: 6
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.nick
+                    color: root.fg
+                    font { family: root.fontFam; pixelSize: 20; bold: true }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.userNames.length > 1
+                    text: String.fromCodePoint(0xF0140)
+                    color: root.muted
+                    font { family: root.fontFam; pixelSize: 12 }
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.userNames.length > 1
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: userList.visible = !userList.visible
+            }
+
+            Rectangle {
+                id: userList
+                visible: false
+                z: 10
+                width: 220
+                height: Math.min(userView.count, 6) * 34 + 12
+                radius: 16
+                color: Qt.rgba(0.04, 0.04, 0.05, 0.97)
+                border.color: root.line
+                border.width: 1
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.bottom
+                anchors.topMargin: 8
+
+                ListView {
+                    id: userView
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    clip: true
+                    model: userModel
+                    delegate: Rectangle {
+                        width: ListView.view.width
+                        height: 34
+                        radius: 10
+                        color: uRowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10)
+                             : (index === root.userIndex ? Qt.rgba(1, 1, 1, 0.06)
+                                                         : "transparent")
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
+                            text: model.name
+                            color: index === root.userIndex ? root.fg : root.muted
+                            font {
+                                family: root.fontFam; pixelSize: 12
+                                bold: index === root.userIndex
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            visible: index === root.userIndex
+                            text: String.fromCodePoint(0xF012C)
+                            color: root.accent
+                            font { family: root.fontFam; pixelSize: 12 }
+                        }
+
+                        MouseArea {
+                            id: uRowMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.userIndex = index;
+                                userList.visible = false;
+                                password.forceActiveFocus();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Запасное поле имени, если userModel пуст (например при HideUsers)
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 420
+            height: 48
+            radius: 24
+            visible: root.needsManualUser
+            color: Qt.rgba(0.04, 0.04, 0.05, 0.95)
+            border.width: 1
+            border.color: userInput.activeFocus
+                          ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65)
+                          : root.line
+
+            TextInput {
+                id: userInput
+                anchors.fill: parent
+                anchors.leftMargin: 22
+                anchors.rightMargin: 22
+                verticalAlignment: TextInput.AlignVCenter
+                color: root.fg
+                selectionColor: root.accent
+                clip: true
+                font { family: root.fontFam; pixelSize: 15 }
+                enabled: !root.busy
+
+                onAccepted: password.forceActiveFocus()
+                Keys.onTabPressed: password.forceActiveFocus()
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: userInput.text.length === 0
+                    text: "Username"
+                    color: Qt.rgba(1, 1, 1, 0.32)
+                    font { family: root.fontFam; pixelSize: 14 }
+                }
+            }
         }
 
         // ----------------------------------------------- капсула с паролем
@@ -364,7 +528,7 @@ Rectangle {
             border.width: 1
             Behavior on color { ColorAnimation { duration: 150 } }
 
-            property int index: sessionModel.lastIndex
+            property int index: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
 
             Row {
                 id: sessionRow
@@ -617,10 +781,16 @@ Rectangle {
 
     // --------------------------------------------------------------- логин
     function doLogin() {
+        var targetUser = root.loginName.trim();
         if (root.busy || password.text.length === 0) return;
+        if (targetUser.length === 0) {
+            if (root.needsManualUser) userInput.forceActiveFocus();
+            return;
+        }
         root.errorText = "";
         root.busy = true;
-        sddm.login(root.loginName, password.text, sessionBtn.index);
+        var targetSession = sessionBtn.index >= 0 ? sessionBtn.index : 0;
+        sddm.login(targetUser, password.text, targetSession);
     }
 
     Connections {
@@ -643,5 +813,10 @@ Rectangle {
         }
     }
 
-    Component.onCompleted: password.forceActiveFocus()
+    Component.onCompleted: {
+        if (root.needsManualUser)
+            userInput.forceActiveFocus();
+        else
+            password.forceActiveFocus();
+    }
 }
