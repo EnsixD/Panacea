@@ -11,6 +11,21 @@ ColumnLayout {
 
     property var sys
     property bool detailsOpen: false
+    property string terminalShell: ""
+    property bool terminalShellError: false
+
+    Process {
+        id: shellChoice
+        command: ["python3", page.sys.scriptDir + "/terminal-shell.py"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (String(text).trim().length)
+                    page.terminalShell = JSON.parse(text).shell;
+            }
+        }
+        onExited: (exitCode, exitStatus) => { page.terminalShellError = exitCode !== 0; }
+    }
     property var localeOptions: [{ id: "en", text: "English" }, { id: "ru", text: "Русский" }, { id: "tr", text: "Türkçe" }]
 
     Process {
@@ -147,6 +162,36 @@ ColumnLayout {
             color: page.sys.colMuted
             wrapMode: Text.WordWrap
             font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 4 }
+        }
+    }
+
+    SetCard {
+        sys: page.sys
+        SetLabel { sys: page.sys; text: page.sys.tr("Терминал") }
+        SetSelect {
+            sys: page.sys
+            label: page.sys.tr("Командная оболочка")
+            options: [{ id: "fish", text: "Fish" }, { id: "zsh", text: "Zsh" }]
+            value: page.terminalShell
+            enabled: !shellChoice.running
+            onPicked: id => {
+                shellChoice.command = ["python3", page.sys.scriptDir + "/terminal-shell.py", id];
+                shellChoice.running = true;
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            text: page.terminalShellError
+                  ? page.sys.tr("Не удалось сохранить выбор. Установите выбранную оболочку (fish или zsh) и проверьте доступ к ~/.config/foot/custom.ini.")
+                  : page.sys.tr("Выбор сохраняется после перезагрузки и обновлений. Чтобы применить сейчас, перезапустите терминал: открытые окна закроются. Системная оболочка входа не меняется.")
+            color: page.sys.colMuted
+            wrapMode: Text.WordWrap
+            font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 4 }
+        }
+        SetButton {
+            sys: page.sys
+            text: page.sys.tr("Перезапустить терминал")
+            onClicked: page.sys.restartTerminalServer()
         }
     }
 

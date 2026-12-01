@@ -1,17 +1,17 @@
-# Graph Report - Panacea  (2026-11-12)
+# Graph Report - Panacea  (2026-12-01)
 
 ## Corpus Check
-- 90 files · ~57,306 words
+- 93 files · ~58,338 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 129 file(s) not represented in the graph (top: .qml 72, .fish 16, .conf 16)
 
 ## Summary
-- 418 nodes · 718 edges · 65 communities (24 shown, 41 thin omitted)
+- 437 nodes · 765 edges · 66 communities (25 shown, 41 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4047897c`
+- Built from commit: `f687c429`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -68,8 +68,9 @@
 - webengine-argv.cpp
 - panacea/scripts/start.sh
 - restart.sh
-- shotcrop.py
+- amd_s2idle.py
 - happ_control.py
+- nightlight.sh
 
 ## God Nodes (most connected - your core abstractions)
 1. `ok()` - 31 edges
@@ -98,15 +99,15 @@
 ## Import Cycles
 - None detected.
 
-## Communities (65 total, 41 thin omitted)
+## Communities (66 total, 41 thin omitted)
 
 ### Community 0 - "install.sh"
 Cohesion: 0.13
 Nodes (47): ask(), aur_helper(), backup(), check_aur_helper(), check_deps(), check_grub_prefix(), copy_into_config(), detect_distro() (+39 more)
 
 ### Community 1 - "os"
-Cohesion: 0.06
-Nodes (14): check_amd_s2idle(), DistroPackage, get_distro(), is_root(), PipxPackage, read_file(), relaunch_sudo(), agent_is_in_focused_window() (+6 more)
+Cohesion: 0.08
+Nodes (16): agent_is_in_focused_window(), update(), die(), encode_png(), layout_frame(), main(), parse_geom(), read_ppm() (+8 more)
 
 ### Community 2 - "brightness.sh"
 Cohesion: 0.22
@@ -181,24 +182,28 @@ Cohesion: 0.83
 Nodes (3): make_lockbg(), make_thumb(), thumbs.sh script
 
 ### Community 23 - "voxtype.sh"
-Cohesion: 0.83
-Nodes (3): find_vox(), ipc(), voxtype.sh script
+Cohesion: 0.57
+Nodes (6): daemon_alive(), fail(), find_vox(), ipc(), voxtype.sh script, state()
 
 ### Community 59 - "make_assets.py"
-Cohesion: 0.29
+Cohesion: 0.16
 Nodes (5): build_background(), build_boxes(), cover(), rounded(), slice9()
 
-### Community 63 - "shotcrop.py"
-Cohesion: 0.29
-Nodes (5): die(), encode_png(), main(), parse_geom(), read_ppm()
+### Community 63 - "amd_s2idle.py"
+Cohesion: 0.14
+Nodes (7): check_amd_s2idle(), DistroPackage, get_distro(), is_root(), PipxPackage, read_file(), relaunch_sudo()
 
 ### Community 64 - "happ_control.py"
 Cohesion: 0.44
 Nodes (6): bus(), menu_state(), property_value(), public(), status(), toggle()
 
+### Community 65 - "nightlight.sh"
+Cohesion: 0.70
+Nodes (4): backend(), clamp_temp(), have(), nightlight.sh script
+
 ## Knowledge Gaps
 - **9 isolated node(s):** `XDG_CURRENT_DESKTOP`, `XDG_SESSION_DESKTOP`, `XDG_SESSION_TYPE`, `QT_QPA_PLATFORM`, `GDK_BACKEND` (+4 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 127 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 129 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -213,6 +218,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `install_configs()` connect `install.sh` to `manifest.sh script`?**
   _High betweenness centrality (0.006) - this node is a cross-community bridge._
 - **Should `os` be split into smaller, more focused modules?**
-  _Cohesion score 0.06487434248977206 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08145363408521303 - nodes in this community are weakly interconnected._
 - **Should `hyprland.lua` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+- **Should `amd_s2idle.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.14035087719298245 - nodes in this community are weakly interconnected._

@@ -10,6 +10,9 @@ import QtQuick
 // же причине — каждый отвечает за свои строки.
 QtObject {
     readonly property var en: ({
+        "Командная оболочка": "Command shell",
+        "Не удалось сохранить выбор. Установите выбранную оболочку (fish или zsh) и проверьте доступ к ~/.config/foot/custom.ini.": "Could not save your choice. Install the selected shell (fish or zsh) and check access to ~/.config/foot/custom.ini.",
+        "Выбор сохраняется после перезагрузки и обновлений. Чтобы применить сейчас, перезапустите терминал: открытые окна закроются. Системная оболочка входа не меняется.": "Your choice survives reboots and updates. To apply it now, restart the terminal: open windows will close. Your system login shell stays unchanged.",
         "Ожидание ответа клиента…": "Waiting for the client…",
         "VPN-клиент": "VPN client",
         "Управление подключением через Happ": "Connection controlled through Happ",
@@ -1011,6 +1014,9 @@ QtObject {
         "Ваши правки сохранены (новые версии рядом — *.panacea-new)": "Your edits were kept (new versions next to them — *.panacea-new)",
     })
     readonly property var tr: ({
+        "Командная оболочка": "Komut kabuğu",
+        "Не удалось сохранить выбор. Установите выбранную оболочку (fish или zsh) и проверьте доступ к ~/.config/foot/custom.ini.": "Seçim kaydedilemedi. Seçilen kabuğu (fish veya zsh) kurun ve ~/.config/foot/custom.ini erişimini kontrol edin.",
+        "Выбор сохраняется после перезагрузки и обновлений. Чтобы применить сейчас, перезапустите терминал: открытые окна закроются. Системная оболочка входа не меняется.": "Seçiminiz yeniden başlatma ve güncellemelerden sonra korunur. Şimdi uygulamak için terminali yeniden başlatın: açık pencereler kapanır. Sistem oturum açma kabuğu değişmez.",
         "Ожидание ответа клиента…": "İstemci bekleniyor…",
         "VPN-клиент": "VPN istemcisi",
         "Управление подключением через Happ": "Happ üzerinden bağlantı kontrolü",

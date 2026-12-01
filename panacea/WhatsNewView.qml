@@ -39,6 +39,8 @@ Item {
     // ВАЖНО: новый коммит — новая строка сюда. Без неё заголовок покажется
     // по-английски: не сломается, но выпадет из языка интерфейса.
     readonly property var dictRu: ({
+        "terminal: choose Fish or Zsh in settings and keep the choice across reboots":
+            "Терминал: выбор Fish или Zsh в настройках сохраняется после перезагрузок и обновлений",
         "launchpad: smoother page turns without the hitch after a swipe":
             "Launchpad: перелистывание стало плавнее — лента ровно идёт за пальцами без рывков, а после свайпа сразу доводится до страницы, без заминки",
         "launchpad: light two-finger swipes, smooth paging and apps that fade in":
