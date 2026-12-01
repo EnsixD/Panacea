@@ -11,8 +11,9 @@ import QtQuick
 QtObject {
     readonly property var en: ({
         "Командная оболочка": "Command shell",
-        "Не удалось сохранить выбор. Установите выбранную оболочку (fish или zsh) и проверьте доступ к ~/.config/foot/custom.ini.": "Could not save your choice. Install the selected shell (fish or zsh) and check access to ~/.config/foot/custom.ini.",
-        "Выбор сохраняется после перезагрузки и обновлений. Чтобы применить сейчас, перезапустите терминал: открытые окна закроются. Системная оболочка входа не меняется.": "Your choice survives reboots and updates. To apply it now, restart the terminal: open windows will close. Your system login shell stays unchanged.",
+        "Не удалось установить оболочку или сохранить выбор. Проверьте подключение к сети и подтвердите запрос пароля, затем попробуйте ещё раз.": "Could not install the shell or save your choice. Check your internet connection and approve the password prompt, then try again.",
+        "Недостающая оболочка установится автоматически с запросом пароля. Выбор сохраняется после перезагрузки и обновлений. Для применения нажмите «Перезапустить терминал»: открытые окна закроются.": "A missing shell is installed automatically with a password prompt. Your choice survives reboots and updates. To apply it, click Restart the terminal: open windows will close.",
+        "Подготавливаем оболочку… Если она не установлена, подтвердите установку паролем администратора.": "Preparing the shell… If it is not installed, approve installation with your administrator password.",
         "Ожидание ответа клиента…": "Waiting for the client…",
         "VPN-клиент": "VPN client",
         "Управление подключением через Happ": "Connection controlled through Happ",
@@ -1015,8 +1016,9 @@ QtObject {
     })
     readonly property var tr: ({
         "Командная оболочка": "Komut kabuğu",
-        "Не удалось сохранить выбор. Установите выбранную оболочку (fish или zsh) и проверьте доступ к ~/.config/foot/custom.ini.": "Seçim kaydedilemedi. Seçilen kabuğu (fish veya zsh) kurun ve ~/.config/foot/custom.ini erişimini kontrol edin.",
-        "Выбор сохраняется после перезагрузки и обновлений. Чтобы применить сейчас, перезапустите терминал: открытые окна закроются. Системная оболочка входа не меняется.": "Seçiminiz yeniden başlatma ve güncellemelerden sonra korunur. Şimdi uygulamak için terminali yeniden başlatın: açık pencereler kapanır. Sistem oturum açma kabuğu değişmez.",
+        "Не удалось установить оболочку или сохранить выбор. Проверьте подключение к сети и подтвердите запрос пароля, затем попробуйте ещё раз.": "Kabuk kurulamadı veya seçim kaydedilemedi. İnternet bağlantınızı kontrol edip parola isteğini onaylayın ve tekrar deneyin.",
+        "Недостающая оболочка установится автоматически с запросом пароля. Выбор сохраняется после перезагрузки и обновлений. Для применения нажмите «Перезапустить терминал»: открытые окна закроются.": "Eksik kabuk parola istenerek otomatik kurulur. Seçiminiz yeniden başlatma ve güncellemelerden sonra korunur. Uygulamak için Terminali yeniden başlat düğmesine basın: açık pencereler kapanır.",
+        "Подготавливаем оболочку… Если она не установлена, подтвердите установку паролем администратора.": "Kabuk hazırlanıyor… Kurulu değilse yönetici parolanızla kurulumu onaylayın.",
         "Ожидание ответа клиента…": "İstemci bekleniyor…",
         "VPN-клиент": "VPN istemcisi",
         "Управление подключением через Happ": "Happ üzerinden bağlantı kontrolü",

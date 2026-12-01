@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -38,15 +39,41 @@ def set_override(text, executable):
     return "".join(lines)
 
 
+def ensure_shell(name):
+    if name not in ("fish", "zsh"):
+        raise ValueError("Unsupported shell: " + name)
+    executable = shutil.which(name)
+    if executable:
+        return executable
+    system_path = "/usr/sbin:/usr/bin:/sbin:/bin"
+    pkexec = shutil.which("pkexec", path=system_path)
+    if not pkexec:
+        raise ValueError("pkexec is required to install the shell")
+    for manager, arguments in (
+        ("pacman", ["-S", "--needed", "--noconfirm"]),
+        ("apt-get", ["install", "-y"]),
+        ("dnf", ["install", "-y"]),
+        ("zypper", ["--non-interactive", "install"]),
+    ):
+        program = shutil.which(manager, path=system_path)
+        if program:
+            # Only the system package manager runs as root, never this user-owned script.
+            subprocess.run([pkexec, program, *arguments, name], check=True,
+                           stdout=sys.stderr)
+            executable = shutil.which(name)
+            if not executable:
+                raise ValueError("The installed shell was not found: " + name)
+            return executable
+    raise ValueError("No supported package manager found")
+
+
 def main():
     directory = Path.home() / ".config/foot"
     custom = directory / "custom.ini"
     text = custom.read_text() if custom.exists() else ""
     if len(sys.argv) > 1:
         name = sys.argv[1]
-        executable = shutil.which(name) if name in ("fish", "zsh") else None
-        if not executable:
-            raise ValueError("Shell is not installed: " + name)
+        executable = ensure_shell(name)
         directory.mkdir(parents=True, exist_ok=True)
         temporary = None
         try:
@@ -68,6 +95,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(error, file=sys.stderr)
         sys.exit(1)

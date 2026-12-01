@@ -11,21 +11,6 @@ ColumnLayout {
 
     property var sys
     property bool detailsOpen: false
-    property string terminalShell: ""
-    property bool terminalShellError: false
-
-    Process {
-        id: shellChoice
-        command: ["python3", page.sys.scriptDir + "/terminal-shell.py"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (String(text).trim().length)
-                    page.terminalShell = JSON.parse(text).shell;
-            }
-        }
-        onExited: (exitCode, exitStatus) => { page.terminalShellError = exitCode !== 0; }
-    }
     property var localeOptions: [{ id: "en", text: "English" }, { id: "ru", text: "Русский" }, { id: "tr", text: "Türkçe" }]
 
     Process {
@@ -172,18 +157,17 @@ ColumnLayout {
             sys: page.sys
             label: page.sys.tr("Командная оболочка")
             options: [{ id: "fish", text: "Fish" }, { id: "zsh", text: "Zsh" }]
-            value: page.terminalShell
-            enabled: !shellChoice.running
-            onPicked: id => {
-                shellChoice.command = ["python3", page.sys.scriptDir + "/terminal-shell.py", id];
-                shellChoice.running = true;
-            }
+            value: page.sys.terminalShell
+            enabled: !page.sys.terminalShellPending
+            onPicked: id => page.sys.setTerminalShell(id)
         }
         Text {
             Layout.fillWidth: true
-            text: page.terminalShellError
-                  ? page.sys.tr("Не удалось сохранить выбор. Установите выбранную оболочку (fish или zsh) и проверьте доступ к ~/.config/foot/custom.ini.")
-                  : page.sys.tr("Выбор сохраняется после перезагрузки и обновлений. Чтобы применить сейчас, перезапустите терминал: открытые окна закроются. Системная оболочка входа не меняется.")
+            text: page.sys.terminalShellPending
+                  ? page.sys.tr("Подготавливаем оболочку… Если она не установлена, подтвердите установку паролем администратора.")
+                  : (page.sys.terminalShellError
+                     ? page.sys.tr("Не удалось установить оболочку или сохранить выбор. Проверьте подключение к сети и подтвердите запрос пароля, затем попробуйте ещё раз.")
+                     : page.sys.tr("Недостающая оболочка установится автоматически с запросом пароля. Выбор сохраняется после перезагрузки и обновлений. Для применения нажмите «Перезапустить терминал»: открытые окна закроются."))
             color: page.sys.colMuted
             wrapMode: Text.WordWrap
             font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 4 }
@@ -191,6 +175,7 @@ ColumnLayout {
         SetButton {
             sys: page.sys
             text: page.sys.tr("Перезапустить терминал")
+            enabled: !page.sys.terminalShellPending
             onClicked: page.sys.restartTerminalServer()
         }
     }

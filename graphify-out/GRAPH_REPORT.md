@@ -1,23 +1,23 @@
 # Graph Report - Panacea  (2026-12-01)
 
 ## Corpus Check
-- 93 files · ~58,338 words
+- 93 files · ~58,601 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 129 file(s) not represented in the graph (top: .qml 72, .fish 16, .conf 16)
 
 ## Summary
-- 437 nodes · 765 edges · 66 communities (25 shown, 41 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.85)
+- 445 nodes · 779 edges · 68 communities (26 shown, 42 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f687c429`
+- Built from commit: `133af5e6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - install.sh
-- os
+- json
 - brightness.sh
 - HappControlTests
 - update.sh
@@ -71,6 +71,8 @@
 - amd_s2idle.py
 - happ_control.py
 - nightlight.sh
+- shotcrop.py
+- TerminalShellTest
 
 ## God Nodes (most connected - your core abstractions)
 1. `ok()` - 31 edges
@@ -99,15 +101,15 @@
 ## Import Cycles
 - None detected.
 
-## Communities (66 total, 41 thin omitted)
+## Communities (68 total, 42 thin omitted)
 
 ### Community 0 - "install.sh"
 Cohesion: 0.13
 Nodes (47): ask(), aur_helper(), backup(), check_aur_helper(), check_deps(), check_grub_prefix(), copy_into_config(), detect_distro() (+39 more)
 
-### Community 1 - "os"
-Cohesion: 0.08
-Nodes (16): agent_is_in_focused_window(), update(), die(), encode_png(), layout_frame(), main(), parse_geom(), read_ppm() (+8 more)
+### Community 1 - "json"
+Cohesion: 0.10
+Nodes (10): agent_is_in_focused_window(), update(), ensure_shell(), main(), set_override(), shell_value(), main(), nm() (+2 more)
 
 ### Community 2 - "brightness.sh"
 Cohesion: 0.22
@@ -186,7 +188,7 @@ Cohesion: 0.57
 Nodes (6): daemon_alive(), fail(), find_vox(), ipc(), voxtype.sh script, state()
 
 ### Community 59 - "make_assets.py"
-Cohesion: 0.16
+Cohesion: 0.29
 Nodes (5): build_background(), build_boxes(), cover(), rounded(), slice9()
 
 ### Community 63 - "amd_s2idle.py"
@@ -201,25 +203,29 @@ Nodes (6): bus(), menu_state(), property_value(), public(), status(), toggle()
 Cohesion: 0.70
 Nodes (4): backend(), clamp_temp(), have(), nightlight.sh script
 
+### Community 82 - "shotcrop.py"
+Cohesion: 0.24
+Nodes (6): die(), encode_png(), layout_frame(), main(), parse_geom(), read_ppm()
+
 ## Knowledge Gaps
 - **9 isolated node(s):** `XDG_CURRENT_DESKTOP`, `XDG_SESSION_DESKTOP`, `XDG_SESSION_TYPE`, `QT_QPA_PLATFORM`, `GDK_BACKEND` (+4 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 129 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 131 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **42 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `install.sh script` connect `install.sh` to `palette.sh script`, `switch_theme.sh script`?**
-  _High betweenness centrality (0.006) - this node is a cross-community bridge._
+- **Why does `TerminalShellTest` connect `TerminalShellTest` to `json`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **What connects `XDG_CURRENT_DESKTOP`, `XDG_SESSION_DESKTOP`, `XDG_SESSION_TYPE` to the rest of the system?**
   _9 weakly-connected nodes found - possible missing edges._
 - **Should `install.sh` be split into smaller, more focused modules?**
   _Cohesion score 0.13046757164404224 - nodes in this community are weakly interconnected._
-- **Why does `install_configs()` connect `install.sh` to `manifest.sh script`?**
-  _High betweenness centrality (0.006) - this node is a cross-community bridge._
-- **Should `os` be split into smaller, more focused modules?**
-  _Cohesion score 0.08145363408521303 - nodes in this community are weakly interconnected._
+- **Why does `HappControlTests` connect `HappControlTests` to `json`?**
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+- **Should `json` be split into smaller, more focused modules?**
+  _Cohesion score 0.09551020408163265 - nodes in this community are weakly interconnected._
+- **Why does `install.sh script` connect `install.sh` to `palette.sh script`, `switch_theme.sh script`?**
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **Should `hyprland.lua` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Should `amd_s2idle.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.14035087719298245 - nodes in this community are weakly interconnected._

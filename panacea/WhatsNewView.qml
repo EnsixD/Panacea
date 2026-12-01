@@ -39,6 +39,8 @@ Item {
     // ВАЖНО: новый коммит — новая строка сюда. Без неё заголовок покажется
     // по-английски: не сломается, но выпадет из языка интерфейса.
     readonly property var dictRu: ({
+        "terminal: install missing Fish or Zsh automatically when selected":
+            "Терминал: недостающая Fish или Zsh устанавливается автоматически при выборе в настройках",
         "terminal: choose Fish or Zsh in settings and keep the choice across reboots":
             "Терминал: выбор Fish или Zsh в настройках сохраняется после перезагрузок и обновлений",
         "launchpad: smoother page turns without the hitch after a swipe":

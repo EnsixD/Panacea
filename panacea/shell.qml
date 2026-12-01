@@ -767,6 +767,29 @@ PanelWindow {
     }
     function applyTermAlpha() { termAlphaFlush.restart(); }
 
+    property string terminalShell: ""
+    property bool terminalShellError: false
+    readonly property bool terminalShellPending: pTerminalShell.running
+    // Keep installation alive when the settings page is closed.
+    Process {
+        id: pTerminalShell
+        command: ["python3", root.scriptDir + "/terminal-shell.py"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (String(text).trim().length)
+                    root.terminalShell = JSON.parse(text).shell;
+            }
+        }
+        onExited: (exitCode, exitStatus) => { root.terminalShellError = exitCode !== 0; }
+    }
+    function setTerminalShell(name) {
+        if (pTerminalShell.running || ["fish", "zsh"].indexOf(name) < 0) return;
+        root.terminalShellError = false;
+        pTerminalShell.command = ["python3", root.scriptDir + "/terminal-shell.py", name];
+        pTerminalShell.running = true;
+    }
+
     // Перезапуск сервера терминала.
     //
     // Нужен там, где правило компоновщика бессильно: своя alpha у foot,
