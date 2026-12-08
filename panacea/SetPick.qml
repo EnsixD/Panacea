@@ -12,7 +12,8 @@ ColumnLayout {
 
     property var sys
     property string label: ""
-    // список строк либо [{ id, text }]
+    // список строк либо [{ id, text, disabled }]: disabled — вариант виден
+    // серым и не выбирается (например, выключенная функция)
     property var options: []
     property string value: ""
     property bool open: false
@@ -138,13 +139,14 @@ ColumnLayout {
                 id: opt
                 required property var modelData
                 readonly property string oid: pick.idOf(opt.modelData)
+                readonly property bool off: !!(opt.modelData && opt.modelData.disabled)
 
                 width: list.width
                 height: 28
                 radius: 8
                 color: pick.value === opt.oid
                        ? Qt.rgba(pick.sys.colOn.r, pick.sys.colOn.g, pick.sys.colOn.b, 0.25)
-                       : (optMa.containsMouse
+                       : (optMa.containsMouse && !opt.off
                           ? Qt.rgba(pick.sys.colFg.r, pick.sys.colFg.g, pick.sys.colFg.b, 0.08)
                           : "transparent")
 
@@ -155,6 +157,7 @@ ColumnLayout {
                     verticalAlignment: Text.AlignVCenter
                     text: pick.textOf(opt.modelData)
                     color: pick.value === opt.oid ? pick.sys.colFg : pick.sys.colMuted
+                    opacity: opt.off ? 0.4 : 1
                     elide: Text.ElideRight
                     font { family: pick.sys.fontBody; pixelSize: pick.sys.fontSize - 3 }
                 }
@@ -163,8 +166,8 @@ ColumnLayout {
                     id: optMa
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: { pick.picked(opt.oid); pick.open = false; }
+                    cursorShape: opt.off ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    onClicked: { if (opt.off) return; pick.picked(opt.oid); pick.open = false; }
                 }
             }
         }

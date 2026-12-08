@@ -38,6 +38,7 @@ KEEP=(
     "$CONF/hypr/lua/binds_data.lua"
     "$CONF/hypr/lua/input_data.lua"
     "$CONF/hypr/input_data.conf"
+    "$CONF/hypr/lua/gestures_data.lua"
     # Настройки экрана: разрешение, частота, масштаб. Без них после обновления
     # масштаб панели молча возвращался к 100%. monitors_data.lua читает
     # компоновщик на старте (путь Lua), monitors.conf — запасной для Hyprland

@@ -684,6 +684,7 @@ KEEP_FILES=(
     "hypr/lua/binds_data.lua"
     "hypr/lua/input_data.lua"
     "hypr/input_data.conf"
+    "hypr/lua/gestures_data.lua"
     # Настройки экрана: разрешение, частота, масштаб. binds_data.lua здесь уже
     # есть, а эти его собратья — нет, и после обновления масштаб панели молча
     # возвращался к 100%. monitors_data.lua читает компоновщик на старте (путь
@@ -946,6 +947,12 @@ install_configs() {
     if [ -x "$CONF/panacea/scripts/geninput.sh" ] && [ -f "$CONF/panacea/settings.json" ]; then
         "$CONF/panacea/scripts/geninput.sh" >/dev/null 2>&1 \
             && ok "keyboard layouts written into the compositor config"
+    fi
+
+    # Жесты тачпада — так же, как сочетания: источник правды settings.json
+    if [ -x "$CONF/panacea/scripts/gengestures.sh" ] && [ -f "$CONF/panacea/settings.json" ]; then
+        PANACEA_DRYRUN=1 "$CONF/panacea/scripts/gengestures.sh" >/dev/null 2>&1 \
+            && ok "trackpad gestures written into the compositor config"
     fi
 
     # Конфиг voxtype (голос → текст): кладём наш. Правый
