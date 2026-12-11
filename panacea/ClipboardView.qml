@@ -19,6 +19,7 @@ FocusScope {
     property string query: ""
     property var pins: []
     property var pinnedLookup: ({})
+    property var pendingThumbs: []
 
     // Чтение закреплённых записей (pins)
     Process {
@@ -118,6 +119,34 @@ FocusScope {
         return "hsl(" + Math.round(h * 360) + ", " + Math.round(s * 100) + "%, " + Math.round(l * 100) + "%)";
     }
 
+    // Разбор метаданных бинарных элементов cliphist:
+    // "[[ binary data 96 KiB png 443x482 ]]" -> { title: "PNG · 443×482", sub: "96 KiB", ext: "png" }
+    function parseBinaryMeta(preview) {
+        var m = /^\[\[\s*binary data\s+([^\]]+?)\s*\]\]$/i.exec(preview || "");
+        if (!m) return { title: view.sys.tr("Изображение (Binary)"), sub: "", ext: "img" };
+        var parts = m[1].trim().split(/\s+/);
+        var size = "";
+        var fmt = "";
+        var dims = "";
+        for (var i = 0; i < parts.length; i++) {
+            var p = parts[i];
+            if (!size && /^\d+(\.\d+)?$/.test(p) && i + 1 < parts.length && /^(B|KiB|MiB|GiB|KB|MB|GB)$/i.test(parts[i + 1])) {
+                size = p + " " + parts[i + 1];
+                i++;
+            } else if (!dims && /^\d+x\d+$/i.test(p)) {
+                dims = p.replace(/x/i, "×");
+            } else if (!fmt && /^[a-z0-9+.-]+$/i.test(p)) {
+                fmt = p.toLowerCase();
+            }
+        }
+        var ext = fmt === "jpeg" ? "jpg" : (fmt || "img");
+        var titleParts = [];
+        if (fmt) titleParts.push(fmt.toUpperCase());
+        if (dims) titleParts.push(dims);
+        var title = titleParts.length ? titleParts.join(" · ") : view.sys.tr("Изображение (Binary)");
+        return { title: title, sub: size, ext: ext };
+    }
+
     // строки cliphist: "<id>\t<превью>"
     Process {
         id: pList
@@ -133,23 +162,80 @@ FocusScope {
                 if (view.query.length &&
                     preview.toLowerCase().indexOf(view.query.toLowerCase()) < 0) return;
                 if (list.model.count >= 60) return;
+                var isImg = /^\[\[\s*binary data/.test(preview);
+                var meta = isImg ? view.parseBinaryMeta(preview) : { title: "", sub: "", ext: "" };
+                if (isImg) view.pendingThumbs.push(id + ":" + meta.ext);
                 list.model.append({
                     cid: id,
                     preview: preview,
                     isPinned: false,
-                    isImage: /^\[\[\s*binary data/.test(preview)
+                    isImage: isImg,
+                    thumbPath: "",
+                    metaTitle: meta.title,
+                    metaSub: meta.sub
                 });
+            }
+        }
+        onExited: view.loadThumbs()
+    }
+
+    // Декодирование и кэширование миниатюр бинарных изображений из cliphist
+    Process {
+        id: pThumbs
+        stdout: SplitParser {
+            onRead: line => {
+                var t = line.indexOf("\t");
+                if (t < 0) return;
+                var id = line.substring(0, t);
+                var path = line.substring(t + 1).trim();
+                if (!path.length) return;
+                for (var i = 0; i < clipmodel.count; i++) {
+                    if (clipmodel.get(i).cid === id) {
+                        clipmodel.setProperty(i, "thumbPath", path);
+                        break;
+                    }
+                }
             }
         }
     }
 
+    function loadThumbs() {
+        if (!view.pendingThumbs || !view.pendingThumbs.length) return;
+        var args = [
+            "sh", "-c",
+            "dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/panacea/clip-thumbs\"; " +
+            "mkdir -p \"$dir\"; " +
+            "for pair in \"$@\"; do " +
+            "  id=\"${pair%%:*}\"; ext=\"${pair#*:}\"; " +
+            "  out=\"$dir/$id.$ext\"; " +
+            "  if [ ! -s \"$out\" ]; then " +
+            "    printf '%s\\t' \"$id\" | cliphist decode > \"$out.tmp\" 2>/dev/null && mv -f \"$out.tmp\" \"$out\" || rm -f \"$out.tmp\"; " +
+            "  fi; " +
+            "  [ -s \"$out\" ] && printf '%s\\t%s\\n' \"$id\" \"$out\"; " +
+            "done",
+            "_"
+        ];
+        for (var i = 0; i < view.pendingThumbs.length; i++) {
+            args.push(view.pendingThumbs[i]);
+        }
+        pThumbs.running = false;
+        pThumbs.command = args;
+        pThumbs.running = true;
+    }
+
     Process { id: pCopy }
-    Process { id: pWipe; command: ["sh", "-c", "cliphist wipe"] }
+    Process {
+        id: pWipe
+        command: ["sh", "-c", "cliphist wipe && rm -rf \"${XDG_CACHE_HOME:-$HOME/.cache}/panacea/clip-thumbs\""]
+        onExited: view.reload()
+    }
     Process { id: pAction }
 
     function reload() {
         list.model.clear();
         list.currentIndex = 0;
+        view.pendingThumbs = [];
+        pThumbs.running = false;
         var q = view.query.toLowerCase();
         var pinnedSet = {};
         for (var i = 0; i < view.pins.length; i++) {
@@ -157,11 +243,16 @@ FocusScope {
             if (!p || !p.length) continue;
             pinnedSet[p] = true;
             if (q.length && p.toLowerCase().indexOf(q) < 0) continue;
+            var isImg = /^\[\[\s*binary data/.test(p);
+            var meta = isImg ? view.parseBinaryMeta(p) : { title: "", sub: "", ext: "" };
             list.model.append({
                 cid: "",
                 preview: p,
                 isPinned: true,
-                isImage: /^\[\[\s*binary data/.test(p)
+                isImage: isImg,
+                thumbPath: "",
+                metaTitle: meta.title,
+                metaSub: meta.sub
             });
         }
         view.pinnedLookup = pinnedSet;
@@ -274,7 +365,7 @@ FocusScope {
                             anchors.margins: -6
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: { pWipe.running = true; view.reload(); }
+                            onClicked: pWipe.running = true
                         }
                     }
                 }
@@ -284,7 +375,7 @@ FocusScope {
         ListView {
             id: list
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(contentHeight, 320)
+            Layout.preferredHeight: Math.min(contentHeight, 360)
             clip: true
             model: clipmodel
             spacing: 3
@@ -303,10 +394,13 @@ FocusScope {
                 required property string preview
                 required property bool isPinned
                 required property bool isImage
+                required property string thumbPath
+                required property string metaTitle
+                required property string metaSub
                 
                 id: rowDelegate
                 width: list.width
-                height: 40
+                height: isImage ? 64 : 40
                 radius: 10
                 color: index === list.currentIndex ? Qt.rgba(1, 1, 1, 0.12)
                      : rowMa.containsMouse ? view.sys.colHover : "transparent"
@@ -321,7 +415,7 @@ FocusScope {
                     anchors.fill: parent
                     anchors.leftMargin: 11
                     anchors.rightMargin: 11
-                    spacing: 9
+                    spacing: 10
 
                     // Индикатор закрепления (Pin)
                     Text {
@@ -331,8 +425,67 @@ FocusScope {
                         font { family: view.sys.fontFam; pixelSize: 13 }
                     }
 
-                    // Левая часть: превью цвета / миниатюра картинки / значок типа
+                    // Левая часть для бинарных изображений: реальная миниатюра со скруглением
+                    Rectangle {
+                        visible: isImage
+                        Layout.preferredWidth: 84
+                        Layout.preferredHeight: 48
+                        Layout.alignment: Qt.AlignVCenter
+                        radius: 7
+                        color: Qt.rgba(1, 1, 1, 0.05)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.12)
+
+                        Item {
+                            id: binThumbSrc
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            visible: false
+                            layer.enabled: true
+
+                            Image {
+                                id: binThumbImg
+                                anchors.fill: parent
+                                source: thumbPath.length ? ("file://" + thumbPath) : ""
+                                fillMode: Image.PreserveAspectCrop
+                                sourceSize.width: 168
+                                sourceSize.height: 96
+                                asynchronous: true
+                                smooth: true
+                                cache: true
+                            }
+                        }
+
+                        Rectangle {
+                            id: binThumbMask
+                            anchors.fill: binThumbSrc
+                            radius: 6
+                            color: "#ffffff"
+                            visible: false
+                            layer.enabled: true
+                        }
+
+                        MaskedShot {
+                            anchors.fill: binThumbSrc
+                            visible: binThumbImg.status === Image.Ready
+                            src: binThumbSrc
+                            mask: binThumbMask
+                            opacity: binThumbImg.status === Image.Ready ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: binThumbImg.status !== Image.Ready
+                            text: "󰋩"
+                            color: view.sys.colMuted
+                            font { family: view.sys.fontFam; pixelSize: view.sys.iconSize }
+                        }
+                    }
+
+                    // Левая часть для текста / цветов / путей: превью цвета / миниатюра файла / значок типа
                     Item {
+                        visible: !isImage
                         Layout.preferredWidth: 20
                         Layout.preferredHeight: 20
                         Layout.alignment: Qt.AlignVCenter
@@ -353,6 +506,8 @@ FocusScope {
                             visible: rowDelegate.cType === "image-file"
                             source: rowDelegate.cType === "image-file" ? ("file://" + view.expandPath(preview.trim())) : ""
                             fillMode: Image.PreserveAspectCrop
+                            sourceSize.width: 40
+                            sourceSize.height: 40
                             asynchronous: true
                         }
 
@@ -360,8 +515,7 @@ FocusScope {
                         Text {
                             anchors.centerIn: parent
                             visible: rowDelegate.cType !== "color" && rowDelegate.cType !== "image-file"
-                            text: isImage ? "󰋩"
-                                : rowDelegate.cType === "url" ? "󰖟"
+                            text: rowDelegate.cType === "url" ? "󰖟"
                                 : rowDelegate.cType === "file" ? "󰉋"
                                 : "󰈙"
                             color: rowDelegate.cType === "url" ? view.sys.colOn : view.sys.colMuted
@@ -369,11 +523,37 @@ FocusScope {
                         }
                     }
 
-                    // Текст превью
-                    Text {
+                    // Подпись для бинарного изображения (формат, разрешение, размер)
+                    ColumnLayout {
+                        visible: isImage
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        text: isImage ? view.sys.tr("Изображение (Binary)") : preview
+                        spacing: 2
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: metaTitle.length ? metaTitle : view.sys.tr("Изображение (Binary)")
+                            color: view.sys.colFg
+                            elide: Text.ElideRight
+                            font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 2 }
+                        }
+
+                        Text {
+                            visible: metaSub.length > 0
+                            Layout.fillWidth: true
+                            text: metaSub
+                            color: view.sys.colMuted
+                            elide: Text.ElideRight
+                            font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 4 }
+                        }
+                    }
+
+                    // Текст превью для обычных элементов
+                    Text {
+                        visible: !isImage
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: preview
                         color: view.sys.colFg
                         elide: Text.ElideRight
                         font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 2 }
@@ -473,8 +653,9 @@ FocusScope {
                             }
                         }
 
-                        // Кнопка закрепления (Pin/Unpin)
+                        // Кнопка закрепления (Pin/Unpin) — только для текстовых элементов
                         Rectangle {
+                            visible: !isImage
                             Layout.preferredHeight: 22
                             Layout.preferredWidth: 26
                             radius: 5
@@ -499,7 +680,7 @@ FocusScope {
                 MouseArea {
                     id: rowMa
                     anchors.fill: parent
-                    anchors.rightMargin: rowDelegate.isSelected ? 110 : 0
+                    anchors.rightMargin: (!isImage && rowDelegate.isSelected) ? 110 : 0
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onEntered: list.currentIndex = rowDelegate.index

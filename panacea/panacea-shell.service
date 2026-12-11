@@ -10,7 +10,7 @@ Type=simple
 KillMode=process
 Environment=PANACEA_SERVICE_PROCESS=1
 ExecStartPre=-/usr/bin/pkill -f 'udevadm monitor --udev --subsystem-match=block'
-ExecStartPre=-/usr/bin/pkill -f 'wl-paste --type text --watch'
+ExecStartPre=-/usr/bin/pkill -f 'wl-paste --type text --watch sh -c'
 ExecStart=%h/.config/panacea/scripts/start.sh
 Restart=on-failure
 RestartSec=2
