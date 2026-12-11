@@ -177,6 +177,21 @@ PanelWindow {
             // и то же расстояние по экрану. То, ради чего в играх выключают
             // «повышенную точность установки указателя».
             property bool   mouseRaw: false
+            // Жесты тачпада (Hyprland). Пересобираются в lua/gestures_data.lua,
+            // см. scripts/gengestures.sh. Направления — как их видит человек:
+            // «вверх» — пальцы идут вверх, pinchIn — пальцы сходятся.
+            property bool   gesturesEnabled: true
+            // Hyprland видит вертикаль и щипок перевёрнутыми (с natural_scroll);
+            // это переворачивает их обратно для тачпадов, где всё наоборот
+            property bool   gesturesInvert: false
+            property string gesture_swipe3h: "workspace"
+            property string gesture_swipe3u: "fullscreen"
+            property string gesture_swipe3d: "close"
+            property string gesture_swipe4h: "move"
+            property string gesture_swipe4u: "none"
+            property string gesture_swipe4d: "float"
+            property string gesture_pinchIn: "launchpad"
+            property string gesture_pinchOut: "showdesktop"
             property string keyboardLayouts: "us,ru"
             property string keyboardVariants: ","
             property string keyboardOptions: "grp:alt_shift_toggle"
@@ -1433,10 +1448,36 @@ PanelWindow {
             "[ -f \"$HOME/.config/hypr/lua/binds_data.lua\" ] "
             + "|| \"$HOME/.config/panacea/scripts/genbinds.sh\""]
     }
+    // Жесты — тем же путём, что и сочетания: settings.json -> gestures_data.lua
+    // -> hyprctl reload. И так же ждём, пока запись файла закончится.
+    Process { id: pGenGestures; command: ["bash", root.scriptDir + "/gengestures.sh"] }
+    property bool gesturesPending: false
+    function applyGestures() {
+        root.gesturesPending = true;
+        saveCfg();
+        gesturesFallback.restart();
+    }
+    function runGenGestures() {
+        if (!root.gesturesPending) return;
+        root.gesturesPending = false;
+        gesturesFallback.stop();
+        pGenGestures.running = false;
+        pGenGestures.running = true;
+    }
+    Timer { id: gesturesFallback; interval: 700; onTriggered: root.runGenGestures() }
+    // Файл мог пропасть вместе с ~/.config/hypr (см. pBindsHeal) — собираем заново
+    Process {
+        running: Compositor.isHyprland
+        command: ["sh", "-c",
+            "[ -f \"$HOME/.config/hypr/lua/gestures_data.lua\" ] "
+            + "|| \"$HOME/.config/panacea/scripts/gengestures.sh\""]
+    }
+
     Connections {
         target: cfgFile
         function onSaved() {
             root.runGenBinds();
+            root.runGenGestures();
             if (root.keyboardInputPending) {
                 root.keyboardInputPending = false;
                 pGenInput.running = false;

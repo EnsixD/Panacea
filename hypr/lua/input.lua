@@ -37,17 +37,72 @@ hl.config({
 --
 -- Обратный ход тоже работает: не довёл жест до конца — окно вернётся на место.
 
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
-hl.gesture({ fingers = 4, direction = "horizontal", action = "move" })
+-- Какой жест что делает, выбирается в настройках (Super+I -> Устройства ->
+-- Жесты) и попадает сюда через lua/gestures_data.lua (scripts/gengestures.sh).
+-- Без этого файла — заводские значения ниже.
+local g_ok, gdata = pcall(require, "lua.gestures_data")
+if not g_ok or type(gdata) ~= "table" then gdata = {} end
+local gslots = type(gdata.slots) == "table" and gdata.slots or {}
 
--- 3 пальца вниз -> окно уезжает вниз за пальцами и закрывается
-hl.gesture({ fingers = 3, direction = "down", action = "close" })
+local GESTURE_DEFAULTS = {
+    swipe3h = "workspace", swipe3u = "fullscreen", swipe3d = "close",
+    swipe4h = "move",      swipe4u = "none",       swipe4d = "float",
+    pinchIn = "launchpad", pinchOut = "showdesktop",
+}
 
--- 3 пальца вверх -> разворачивается на весь экран
-hl.gesture({ fingers = 3, direction = "up", action = "fullscreen" })
+-- Направления в настройках — как их видит человек. Hyprland же (с
+-- natural_scroll) видит вертикаль и щипок наоборот: пальцы вверх приходят как
+-- «down», сходящиеся пальцы — как «pinchout». Проверено на тачпаде MacBook.
+-- gesturesInvert в настройках — для тачпадов, где это не так.
+local inv = gdata.invert == true
+local GESTURE_DIRS = {
+    swipe3h = { 3, "horizontal" },
+    swipe3u = { 3, inv and "up" or "down" },
+    swipe3d = { 3, inv and "down" or "up" },
+    swipe4h = { 4, "horizontal" },
+    swipe4u = { 4, inv and "up" or "down" },
+    swipe4d = { 4, inv and "down" or "up" },
+    pinchIn  = { 4, inv and "pinchin" or "pinchout" },
+    pinchOut = { 4, inv and "pinchout" or "pinchin" },
+}
 
--- 4 пальца вниз -> открепить окно и таскать его
-hl.gesture({ fingers = 4, direction = "down", action = "float" })
+local PANACEA = os.getenv("HOME") .. "/.config/panacea"
+local QS = "qs -c " .. PANACEA .. " ipc call pill "
+local function run(cmd)
+    return function() hl.dispatch(hl.dsp.exec_cmd(cmd)) end
+end
+
+-- Встроенные действия (строкой) едут за пальцами и откатываются, если жест не
+-- довести. Свои (функцией) срабатывают один раз, когда пальцы отпущены, —
+-- для оверлеев этого и достаточно. Обзор и Launchpad — переключатели: тот же
+-- жест закрывает. «Показать рабочий стол» сперва закрывает открытый оверлей.
+local GESTURE_ACTIONS = {
+    workspace     = "workspace",
+    move          = "move",
+    close         = "close",
+    fullscreen    = "fullscreen",
+    float         = "float",
+    overview      = run(QS .. "overview"),
+    launchpad     = run(QS .. "launchpad"),
+    launcher      = run(QS .. "launcher"),
+    controls      = run(QS .. "controls"),
+    notifications = run(QS .. "notifications"),
+    showdesktop   = run(PANACEA .. "/scripts/showdesktop.sh spread"),
+    scratchpad    = function() hl.dispatch(hl.dsp.workspace.toggle_special("magic")) end,
+}
+
+if gdata.enabled ~= false then
+    for _, slot in ipairs({ "swipe3h", "swipe3u", "swipe3d", "swipe4h",
+                            "swipe4u", "swipe4d", "pinchIn", "pinchOut" }) do
+        local name = gslots[slot] or GESTURE_DEFAULTS[slot]
+        if name == "launchpad" and gdata.launchpad == false then name = "none" end
+        local action = GESTURE_ACTIONS[name]
+        if action then
+            local d = GESTURE_DIRS[slot]
+            hl.gesture({ fingers = d[1], direction = d[2], action = action })
+        end
+    end
+end
 
 -- Блок hl.device({ name = "epic-mouse-v1", ... }) убран намеренно: это
 -- устройство из примера в стоковом конфиге Hyprland, которого нет ни у кого.

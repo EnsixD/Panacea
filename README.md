@@ -72,6 +72,19 @@ Hovering the pill opens it too — the player if something is playing, quick
 settings otherwise. Every page closes with the same key, `Escape`, or a click
 outside. Collapsed, it shows day, clock, workspace, layout and battery.
 
+### Trackpad gestures (Hyprland)
+
+Every gesture is configurable in `Super + I` → *Devices* → *Gestures* (or turned off altogether). Defaults:
+
+| Gesture | Action |
+|---|---|
+| 3 fingers left / right | Previous / next workspace |
+| 3 fingers up / down | Fullscreen / close the window |
+| 4 fingers left / right | Move the window |
+| 4 fingers down | Float the window |
+| Pinch with thumb and three fingers | Launchpad |
+| Spread with thumb and three fingers | Close Launchpad or the overview; otherwise show the desktop, again to bring the windows back |
+
 ### Nothing OS Desktop Widgets
 
 Minimalist desktop cards that live directly on your wallpaper (`Super + I` → *Appearance* → *Desktop widgets*):
