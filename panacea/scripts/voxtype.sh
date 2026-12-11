@@ -28,46 +28,75 @@ find_vox() {
     return 1
 }
 
+RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+STATE_FILE="$RUNTIME/voxtype/state"
+PID_FILE="$RUNTIME/voxtype/pid"
+state() { cat "$STATE_FILE" 2>/dev/null; }
+daemon_alive() {
+    local pid
+    pid=$(cat "$PID_FILE" 2>/dev/null) || return 1
+    [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null
+}
+fail() {
+    ipc voxDone
+    command -v notify-send >/dev/null && notify-send "Голосовой ввод" "$1"
+    printf '%s\n' "$1" >&2
+}
+
 case "${1:-}" in
     available)
         find_vox >/dev/null 2>&1 && echo yes || echo no
         ;;
     start)
         VOX=$(find_vox) || { ipc voxUnavailable; exit 1; }
-        if ! systemctl --user is-active --quiet voxtype 2>/dev/null; then
-            systemctl --user start voxtype 2>/dev/null
-            sleep 0.2
-        fi
-        if "$VOX" record start >/dev/null 2>&1 || [ "$("$VOX" status 2>/dev/null)" = "recording" ]; then
-            ipc voxListening
-        else
-            sleep 0.25
-            if "$VOX" record start >/dev/null 2>&1 || [ "$("$VOX" status 2>/dev/null)" = "recording" ]; then
-                ipc voxListening
-            else
-                ipc voxUnavailable
-                exit 1
-            fi
-        fi
-        ;;
-    stop)
-        VOX=$(find_vox) || { ipc voxDone; exit 1; }
-        # Пока voxtype расшифровывает и печатает — показываем «Расшифровываю…».
-        ipc voxTranscribing
-        "$VOX" record stop >/dev/null 2>&1
-        STATE_FILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/voxtype/state"
-        if [ -f "$STATE_FILE" ]; then
-            for _ in $(seq 1 200); do
-                s=$(cat "$STATE_FILE" 2>/dev/null)
-                [ "$s" = "transcribing" ] || [ "$s" = "recording" ] || break
+        # Не ставим новое нажатие в очередь за текущим распознаванием.
+        exec 9>"$RUNTIME/panacea-voxtype.lock"
+        flock -n 9 || exit 0
+        [ "$(state)" = "transcribing" ] && exit 0
+        if ! daemon_alive; then
+            systemctl --user start voxtype 2>/dev/null || { fail "Не удалось запустить voxtype"; exit 1; }
+            for ((i=0; i<100; i++)); do
+                daemon_alive && break
                 sleep 0.05
             done
+            daemon_alive || { fail "voxtype не запустился"; exit 1; }
         fi
-        ipc voxDone
+        if [ "$(state)" != "recording" ]; then
+            "$VOX" record start >/dev/null 2>&1 || { fail "Не удалось начать запись"; exit 1; }
+        fi
+        # Команда отправляет сигнал и возвращается до фактического начала записи.
+        for ((i=0; i<100; i++)); do
+            if [ "$(state)" = "recording" ]; then ipc voxListening; exit 0; fi
+            daemon_alive || break
+            sleep 0.05
+        done
+        fail "voxtype не начал запись"
+        exit 1
+        ;;
+    stop)
+        VOX=$(find_vox) || { ipc voxUnavailable; exit 1; }
+        exec 9>"$RUNTIME/panacea-voxtype.lock"
+        flock -w 6 9 || exit 0
+        # Отпускание может прийти после отклонённого нажатия.
+        [ "$(state)" = "recording" ] || exit 0
+        ipc voxTranscribing
+        "$VOX" record stop >/dev/null 2>&1 || { fail "Не удалось остановить запись"; exit 1; }
+        # Ждём настоящего завершения, а не фиксированное число секунд.
+        # recording после SIGUSR2 допустим: демон обрабатывает сигнал асинхронно.
+        while :; do
+            s=$(state)
+            case "$s" in
+                idle) ipc voxDone; exit 0 ;;
+                recording|transcribing) ;;
+                *) fail "Потеряно состояние voxtype"; exit 1 ;;
+            esac
+            daemon_alive || { fail "voxtype остановился во время распознавания"; exit 1; }
+            sleep 0.1
+        done
         ;;
     toggle)
         VOX=$(find_vox) || { ipc voxUnavailable; exit 1; }
-        "$VOX" record toggle >/dev/null 2>&1
+        if [ "$(state)" = "recording" ]; then exec "$0" stop; else exec "$0" start; fi
         ;;
     *)
         echo "usage: voxtype.sh start|stop|toggle|available" >&2

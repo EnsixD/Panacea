@@ -4585,15 +4585,6 @@ PanelWindow {
     property string voxState: ""     // "" | "listening" | "transcribing"
     readonly property bool voxActive: voxState.length > 0 && !expanded
 
-    // Страховка: если «Расшифровываю…» почему-то не закрылось (voxtype упал и
-    // не прислал voxDone) — прячем сами через несколько секунд.
-    Timer {
-        id: voxGuard
-        interval: 8000
-        running: root.voxState === "transcribing"
-        onTriggered: root.voxState = ""
-    }
-
     // список микрофонов для выбора в пульте записи
     ListModel { id: micModel }
     readonly property var recMics: micModel
