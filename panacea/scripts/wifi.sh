@@ -56,7 +56,7 @@ ssid_on() {
     local i="$1" out
 
     if use_nm; then
-        out=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | awk -F: '$1 ~ /^(\*|yes)$/ { print $2; exit }')
+        out=$(nmcli -t -f ACTIVE,SSID dev wifi list --rescan no 2>/dev/null | awk -F: '$1 ~ /^(\*|yes)$/ { print $2; exit }')
         if [ -n "$out" ]; then
             printf '%b' "$out"
             return
@@ -76,7 +76,7 @@ ssid_on() {
         return
     fi
 
-    out=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null \
+    out=$(nmcli -t -f ACTIVE,SSID dev wifi list --rescan no 2>/dev/null \
           | sed -n 's/^yes://p' | head -1)
     printf '%b' "$out"
 }
@@ -89,7 +89,7 @@ current_ssid() { ssid_on "$IFACE"; }
 current_quality() {
     if use_nm; then
         local q
-        q=$(nmcli -t -f ACTIVE,SIGNAL dev wifi 2>/dev/null | awk -F: '$1 ~ /^(\*|yes)$/ { print $2; exit }')
+        q=$(nmcli -t -f ACTIVE,SIGNAL dev wifi list --rescan no 2>/dev/null | awk -F: '$1 ~ /^(\*|yes)$/ { print $2; exit }')
         if [ -n "$q" ] && [ "$q" -gt 0 ] 2>/dev/null; then
             echo "$q"
             return
