@@ -93,6 +93,11 @@ hyprpaper_new_format() {
     [ "$maj" -gt 0 ] || [ "$min" -ge 8 ]
 }
 
+# ---------------------------------------------------------- TEMP
+# Перед заменой выполняет запись во временный файл.
+
+TEMP_CONF="$HOME/.config/hypr/hyprpaper.conf.tmp"
+
 {
     if hyprpaper_new_format; then
         printf 'wallpaper {\n'
@@ -108,7 +113,7 @@ hyprpaper_new_format() {
         done
     fi
     printf 'splash = false\nipc = on\n'
-} > "$HOME/.config/hypr/hyprpaper.conf"
+} > "$TEMP_CONF" && mv -f "$TEMP_CONF" "$HOME/.config/hypr/hyprpaper.conf"
 
 # setsid: скрипт зовут и из оболочки, и из автозапуска — hyprpaper не должен
 # оставаться на нашем выводе и держать канал открытым после нашего выхода
