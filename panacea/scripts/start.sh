@@ -21,6 +21,9 @@ compat="${XDG_DATA_HOME:-$HOME/.local/share}/panacea/compat-lib"
 # Existing local installations may keep their compatibility libraries here.
 [ -d "$compat" ] || compat="$HOME/.local/lib/panacea-compat"
 export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-threaded}"
+if [ -e /dev/nvidia0 ] && [ -f /usr/share/glvnd/egl_vendor.d/10_nvidia.json ]; then
+    export __EGL_VENDOR_LIBRARY_FILENAMES="${__EGL_VENDOR_LIBRARY_FILENAMES:-/usr/share/glvnd/egl_vendor.d/10_nvidia.json}"
+fi
 # Dunst can be D-Bus activated while Panacea is restarting and then owns the
 # notification name. Stop only this competing service when Panacea's own
 # notification server is enabled; Dunst remains available when Panacea exits.
